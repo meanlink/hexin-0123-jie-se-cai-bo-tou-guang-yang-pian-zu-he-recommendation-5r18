@@ -1,0 +1,57 @@
+[
+  [
+    "catalog-pane",
+    {
+      "record_id": "G-5",
+      "lot": "LOT-R",
+      "glass_code": "amber",
+      "width": 75,
+      "chipping": 0,
+      "state": "ready"
+    }
+  ],
+  [
+    "register-lamp",
+    {
+      "record_id": "D65-7",
+      "kelvin": 6500,
+      "illuminance": 350,
+      "cert_day": 7,
+      "state": "verified"
+    }
+  ],
+  [
+    "log-transmission",
+    {
+      "record_id": "S-90",
+      "sample": "G-5",
+      "lamp": "D65-7",
+      "lux": 230,
+      "kelvin": 3022,
+      "observed_day": 8
+    }
+  ],
+  [
+    "register-opening",
+    {
+      "record_id": "W-67",
+      "left": 3160,
+      "right": 3080,
+      "min_ppm": 600,
+      "max_ppm": 710,
+      "gap": 4,
+      "opening": 90,
+      "max_delta": 250
+    }
+  ],
+  [
+    "open-trial-board",
+    {
+      "record_id": "B-23",
+      "spec": "W-67",
+      "lamp": "D65-7",
+      "observation_day": 13,
+      "limit": 2
+    }
+  ]
+]

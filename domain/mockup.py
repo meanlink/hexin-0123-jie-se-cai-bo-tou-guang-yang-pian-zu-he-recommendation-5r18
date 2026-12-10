@@ -1,4 +1,5 @@
 """试装配板."""
+from bisect import insort
 import json
 
 from runtime.errors import BusinessError
@@ -101,7 +102,7 @@ def suggest(conn,body,role):
     ticket = get(conn,body.get('record_id'))
     light = lamp.at_day(conn,ticket['lamp'],ticket['observation_day'])
     frame = opening.get(conn,ticket['spec'])
-    candidates = conn.execute("""
+    rows = conn.execute("""
         SELECT p.*,t.lux,t.kelvin,t.revision AS observation_revision
         FROM glass_panes p JOIN transmissions t ON p.record_id=t.sample
         WHERE p.state='ready' AND t.lamp=? AND t.observed_day<=?
@@ -109,20 +110,21 @@ def suggest(conn,body,role):
             SELECT 1 FROM transmissions newer WHERE newer.sample=t.sample AND newer.lamp=t.lamp
             AND newer.observed_day<=? AND (newer.observed_day>t.observed_day OR
               (newer.observed_day=t.observed_day AND newer.record_id>t.record_id)))
-        """,(light['record_id'],ticket['observation_day'],light['cert_day'],ticket['observation_day'])).fetchall()
-    ranked = []
-    for pane in candidates:
+        """,(light['record_id'],ticket['observation_day'],light['cert_day'],ticket['observation_day']))
+    top = []
+    for pane in rows:
         margin = opening.margin(frame,pane)
         hue = opening.distance(frame,pane['kelvin'])
-        transmission = pane['lux']*1000//light['illuminance']
         if margin<0 or pane['chipping']>frame['gap'] or hue>frame['max_delta']:
             continue
-        if not frame['min_ppm']<=transmission<=frame['max_ppm']:
+        if not frame['min_ppm']*light['illuminance']<=pane['lux']*1000<=frame['max_ppm']*light['illuminance']:
             continue
-        ranked.append((hue,margin,pane['record_id'],transmission,pane['revision'],pane['observation_revision']))
-    if not ranked:
+        transmission = pane['lux']*1000//light['illuminance']
+        insort(top,(hue,margin,pane['record_id'],transmission,pane['revision'],pane['observation_revision']))
+        del top[ticket['limit']:]
+    if not top:
         raise BusinessError('No matching panes; measure new stock',code='no_fit')
     return {'trial':[{'pane':key,'worst_delta':hue,'margin':margin,'per_mille':lightness,
                       'pane_revision':revision,'reading_revision':observation}
-                     for hue,margin,key,lightness,revision,observation in sorted(ranked)[:ticket['limit']]],
+                     for hue,margin,key,lightness,revision,observation in top],
             'opening_revision':frame['revision'],'calibration_revision':light['revision']}
